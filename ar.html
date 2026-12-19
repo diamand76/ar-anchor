@@ -4,9 +4,7 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>AR Anchor · View</title>
-<!-- A-Frame -->
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-<!-- AR.js with location-based AR -->
 <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar-nft.js"></script>
 <script src="https://unpkg.com/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,336 +12,178 @@
 
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; font-family: 'Syne', sans-serif; overflow: hidden; }
 
-  body {
-    background: #000;
-    font-family: 'Syne', sans-serif;
-    overflow: hidden;
-  }
-
-  /* Loading screen */
   #loading {
-    position: fixed;
-    inset: 0;
-    background: #0a0a0f;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    gap: 24px;
-    transition: opacity 0.5s;
+    position: fixed; inset: 0; background: #0a0a0f;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9999; gap: 20px; transition: opacity 0.5s;
   }
-
-  #loading.fade-out {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .loading-logo {
-    font-size: 48px;
-    animation: spin 3s linear infinite;
-  }
-
-  @keyframes spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-
-  .loading-title {
-    font-size: 22px;
-    font-weight: 800;
-    color: #e8e8f0;
-    letter-spacing: -0.5px;
-  }
-
+  #loading.fade-out { opacity: 0; pointer-events: none; }
+  .loading-logo { font-size: 48px; animation: spin 3s linear infinite; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .loading-title { font-size: 22px; font-weight: 800; color: #e8e8f0; }
   .loading-sub {
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    color: #6b6b80;
-    text-align: center;
-    max-width: 280px;
-    line-height: 1.7;
+    font-family: 'Space Mono', monospace; font-size: 12px; color: #6b6b80;
+    text-align: center; max-width: 280px; line-height: 1.7;
   }
 
-  .loading-bar-wrap {
-    width: 200px;
-    height: 3px;
-    background: #2a2a3a;
-    border-radius: 2px;
-    overflow: hidden;
+  #no-data, #error-screen {
+    position: fixed; inset: 0; background: #0a0a0f;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9998; gap: 16px; padding: 32px; text-align: center;
   }
-
-  .loading-bar {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #00ffe5, #7b5cf5);
-    border-radius: 2px;
-    animation: loadbar 2s ease-out forwards;
-  }
-
-  @keyframes loadbar {
-    0% { width: 0%; }
-    70% { width: 80%; }
-    100% { width: 100%; }
-  }
-
-  /* Error screen */
-  #error-screen {
-    position: fixed;
-    inset: 0;
-    background: #0a0a0f;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 9998;
-    gap: 16px;
-    padding: 32px;
-    text-align: center;
-  }
-
-  .error-icon { font-size: 48px; }
-
-  .error-title {
-    font-size: 22px;
-    font-weight: 800;
-    color: #ff4060;
-  }
-
-  .error-msg {
-    font-size: 14px;
-    color: #6b6b80;
-    max-width: 320px;
-    line-height: 1.6;
-    font-family: 'Space Mono', monospace;
-  }
-
   .btn-back {
-    margin-top: 8px;
-    padding: 12px 28px;
-    background: #00ffe5;
-    color: #000;
-    border: none;
-    border-radius: 8px;
-    font-family: 'Syne', sans-serif;
-    font-size: 15px;
-    font-weight: 800;
-    cursor: pointer;
+    margin-top: 8px; padding: 12px 28px; background: #00ffe5; color: #000;
+    border: none; border-radius: 8px; font-family: 'Syne', sans-serif;
+    font-size: 15px; font-weight: 800; cursor: pointer; text-decoration: none;
   }
 
-  /* HUD overlay */
   #hud {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    z-index: 500;
-    background: linear-gradient(to bottom, rgba(0,0,0,0.6), transparent);
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.5s;
+    position: fixed; top: 0; left: 0; right: 0; padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 500; background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
+    pointer-events: none; opacity: 0; transition: opacity 0.5s;
   }
-
   #hud.visible { opacity: 1; }
-
-  .hud-brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    pointer-events: all;
-  }
-
-  .hud-logo {
-    font-size: 22px;
-  }
-
-  .hud-title {
-    font-size: 16px;
-    font-weight: 800;
-    color: #fff;
-    letter-spacing: -0.3px;
-  }
-
+  .hud-brand { display: flex; align-items: center; gap: 8px; }
+  .hud-title { font-size: 16px; font-weight: 800; color: #fff; }
   .hud-title span { color: #00ffe5; }
 
-  .hud-right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-    pointer-events: all;
-  }
-
   .gps-badge {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: rgba(0,0,0,0.6);
-    border: 1px solid #2a2a3a;
-    border-radius: 100px;
-    padding: 6px 12px;
-    font-family: 'Space Mono', monospace;
-    font-size: 10px;
-    color: #00ffe5;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.65); border: 1px solid #2a2a3a;
+    border-radius: 100px; padding: 6px 12px;
+    font-family: 'Space Mono', monospace; font-size: 10px; color: #00ffe5;
   }
-
   .gps-dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: #00ffe5;
+    width: 6px; height: 6px; border-radius: 50%; background: #00ffe5;
     animation: pulse 1.5s infinite;
   }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.4); } }
 
-  @keyframes pulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.4; transform: scale(1.4); }
-  }
-
-  /* Bottom info bar */
   #info-bar {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 20px;
-    background: linear-gradient(to top, rgba(0,0,0,0.7), transparent);
-    z-index: 500;
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    opacity: 0;
-    transition: opacity 0.5s;
+    position: fixed; bottom: 0; left: 0; right: 0; padding: 20px;
+    background: linear-gradient(to top, rgba(0,0,0,0.75), transparent);
+    z-index: 500; display: flex; align-items: flex-end; justify-content: space-between;
+    opacity: 0; transition: opacity 0.5s;
   }
-
   #info-bar.visible { opacity: 1; }
 
   .distance-chip {
-    background: rgba(0,0,0,0.7);
-    border: 1px solid #2a2a3a;
-    border-radius: 10px;
-    padding: 10px 16px;
-    font-family: 'Space Mono', monospace;
+    background: rgba(0,0,0,0.75); border: 1px solid #2a2a3a;
+    border-radius: 10px; padding: 10px 16px; font-family: 'Space Mono', monospace;
   }
-
   .dist-label { font-size: 10px; color: #6b6b80; margin-bottom: 2px; }
-  .dist-val { font-size: 18px; font-weight: 700; color: #00ffe5; }
+  .dist-val { font-size: 16px; font-weight: 700; color: #00ffe5; }
 
   .btn-close {
-    background: rgba(255,64,96,0.15);
-    border: 1px solid #ff4060;
-    color: #ff4060;
-    padding: 10px 18px;
-    border-radius: 10px;
-    font-family: 'Syne', sans-serif;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    pointer-events: all;
+    background: rgba(255,64,96,0.15); border: 1px solid #ff4060; color: #ff4060;
+    padding: 10px 18px; border-radius: 10px; font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none;
   }
 
-  /* No data screen */
-  #no-data {
-    position: fixed;
-    inset: 0;
-    background: #0a0a0f;
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
-    text-align: center;
-    padding: 32px;
-  }
-
-  a-scene {
-    position: fixed !important;
-    inset: 0;
-  }
+  a-scene { position: fixed !important; inset: 0; }
 </style>
 </head>
 <body>
 
-<!-- Loading -->
 <div id="loading">
   <div class="loading-logo">◈</div>
-  <div class="loading-title">Initialising AR View</div>
-  <div class="loading-sub">Requesting camera and GPS access. Please allow permissions when prompted.</div>
-  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-title">Loading AR Scene</div>
+  <div class="loading-sub" id="loadingSub">Fetching placed 3D anchors and requesting camera &amp; GPS access...</div>
 </div>
 
-<!-- Error -->
 <div id="error-screen">
-  <div class="error-icon">⚠</div>
-  <div class="error-title">AR Unavailable</div>
-  <div class="error-msg" id="errorMsg">Could not start AR. Please ensure camera and GPS permissions are granted.</div>
-  <button class="btn-back" onclick="window.close()">← Go Back</button>
+  <div style="font-size:48px">⚠</div>
+  <div style="font-size:22px;font-weight:800;color:#ff4060">AR Unavailable</div>
+  <div id="errorMsg" style="font-size:13px;color:#6b6b80;max-width:320px;font-family:'Space Mono',monospace"></div>
+  <a class="btn-back" href="index.html">← Create Your Own Scene</a>
 </div>
 
-<!-- No data -->
 <div id="no-data">
   <div style="font-size:48px">📍</div>
-  <div style="font-size:20px;font-weight:800;color:#e8e8f0">No AR Anchor Set</div>
+  <div style="font-size:20px;font-weight:800;color:#e8e8f0">Session Empty or Not Found</div>
   <div style="font-size:13px;color:#6b6b80;max-width:280px;line-height:1.6;font-family:'Space Mono',monospace">
-    Open the setup page first, drop a pin and upload your 3D model, then launch AR from there.
+    This AR link has no placed 3D objects yet. Open the map editor to place models and generate a link.
   </div>
-  <button class="btn-back" onclick="window.close()">← Open Setup Page</button>
+  <a class="btn-back" href="index.html">← Open Map Editor</a>
 </div>
 
-<!-- HUD -->
 <div id="hud">
   <div class="hud-brand">
-    <div class="hud-logo">◈</div>
-    <div class="hud-title">AR<span>·</span>Anchor</div>
+    <div style="font-size:22px">◈</div>
+    <div class="hud-title">AR<span>·</span>Anchor <span id="objBadge" style="font-size:12px;font-family:'Space Mono',monospace;"></span></div>
   </div>
-  <div class="hud-right">
-    <div class="gps-badge">
-      <div class="gps-dot"></div>
-      <span id="gpsStatus">ACQUIRING GPS</span>
-    </div>
+  <div class="gps-badge">
+    <div class="gps-dot"></div>
+    <span id="gpsStatus">ACQUIRING GPS</span>
   </div>
 </div>
 
-<!-- Bottom bar -->
 <div id="info-bar">
   <div class="distance-chip">
-    <div class="dist-label">DISTANCE TO ANCHOR</div>
+    <div class="dist-label" id="nearestLabel">NEAREST ANCHOR</div>
     <div class="dist-val" id="distVal">— m</div>
   </div>
-  <button class="btn-close" onclick="window.close()">✕ CLOSE AR</button>
+  <a class="btn-close" href="index.html">✎ EDIT / NEW</a>
 </div>
 
-<!-- A-Frame scene (built dynamically) -->
 <div id="scene-container"></div>
 
-<script>
-  // Get data from sessionStorage
-  const lat = parseFloat(sessionStorage.getItem('arLat'));
-  const lng = parseFloat(sessionStorage.getItem('arLng'));
-  const scale = parseFloat(sessionStorage.getItem('arScale')) || 1;
-  const modelDataURL = sessionStorage.getItem('arModel');
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
+  // =========================================================
+  // 1. PASTE YOUR SUPABASE CREDENTIALS HERE
+  // =========================================================
+  const SUPABASE_URL = 'https://zpczjiyzcmotkybrkvmn.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_GI5MavOi1bifRdsGAwGIbg_DeI_0srO';
+  // =========================================================
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  const sessionId = new URLSearchParams(window.location.search).get('s');
+  const loading = document.getElementById('loading');
   const noData = document.getElementById('no-data');
   const errorScreen = document.getElementById('error-screen');
-  const loading = document.getElementById('loading');
-  const hud = document.getElementById('hud');
-  const infoBar = document.getElementById('info-bar');
 
-  if (!lat || !lng || !modelDataURL) {
-    loading.style.display = 'none';
-    noData.style.display = 'flex';
-  } else {
-    buildARScene();
+  async function start() {
+    if (!sessionId) {
+      loading.style.display = 'none';
+      noData.style.display = 'flex';
+      return;
+    }
+
+    const { data: objects, error } = await supabase
+      .from('session_objects')
+      .select('*')
+      .eq('session_id', sessionId);
+
+    if (error || !objects || objects.length === 0) {
+      loading.style.display = 'none';
+      noData.style.display = 'flex';
+      return;
+    }
+
+    document.getElementById('objBadge').textContent = `(${objects.length} OBJ)`;
+    buildARScene(objects);
   }
 
-  function buildARScene() {
-    // Inject A-Frame scene dynamically after libraries load
+  function buildARScene(objects) {
+    const entitiesHTML = objects.map((obj, idx) => `
+      <a-entity
+        id="ar-obj-${idx}"
+        gps-new-entity-place="latitude: ${obj.lat}; longitude: ${obj.lng}"
+        scale="${obj.scale} ${obj.scale} ${obj.scale}"
+        rotation="0 ${obj.heading || 0} 0"
+      >
+        <a-gltf-model src="${obj.model_url}" animation-mixer></a-gltf-model>
+      </a-entity>
+    `).join('');
+
     const container = document.getElementById('scene-container');
-    const sceneHTML = `
+    container.innerHTML = `
       <a-scene
         vr-mode-ui="enabled: false"
         arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
@@ -351,75 +191,71 @@
         embedded
       >
         <a-camera gps-new-camera="gpsMinDistance: 5"></a-camera>
-
-        <a-entity
-          gps-new-entity-place="latitude: ${lat}; longitude: ${lng}"
-          scale="${scale} ${scale} ${scale}"
-          rotation="0 0 0"
-          id="ar-model"
-        >
-          <a-gltf-model
-            src="${modelDataURL}"
-            animation-mixer
-          ></a-gltf-model>
-        </a-entity>
-
+        ${entitiesHTML}
       </a-scene>
     `;
-    container.innerHTML = sceneHTML;
 
-    // Wait for scene ready
     const scene = container.querySelector('a-scene');
     scene.addEventListener('loaded', () => {
       setTimeout(() => {
         loading.classList.add('fade-out');
         setTimeout(() => { loading.style.display = 'none'; }, 500);
-        hud.classList.add('visible');
-        infoBar.classList.add('visible');
+        document.getElementById('hud').classList.add('visible');
+        document.getElementById('info-bar').classList.add('visible');
       }, 1500);
     });
 
-    scene.addEventListener('camera-error', () => showError('Camera access denied. Please allow camera permission.'));
+    scene.addEventListener('camera-error', () => {
+      loading.style.display = 'none';
+      document.getElementById('errorMsg').textContent = 'Camera access denied. Please allow camera permission.';
+      errorScreen.style.display = 'flex';
+    });
 
-    // GPS tracking and distance calc
     let userLat = null, userLng = null;
     if (navigator.geolocation) {
       navigator.geolocation.watchPosition(pos => {
         userLat = pos.coords.latitude;
         userLng = pos.coords.longitude;
-        document.getElementById('gpsStatus').textContent = `GPS LOCKED`;
-        updateDistance();
-      }, err => {
+        document.getElementById('gpsStatus').textContent = `GPS ±${Math.round(pos.coords.accuracy)}m`;
+        updateNearestDistance();
+      }, () => {
         document.getElementById('gpsStatus').textContent = 'GPS ERROR';
       }, { enableHighAccuracy: true, maximumAge: 1000 });
     }
 
-    function updateDistance() {
+    function updateNearestDistance() {
       if (userLat === null) return;
-      const d = haversine(userLat, userLng, lat, lng);
-      document.getElementById('distVal').textContent = d < 1000
-        ? `${Math.round(d)} m`
-        : `${(d/1000).toFixed(2)} km`;
+      let minDist = Infinity;
+      let nearestName = 'NEAREST ANCHOR';
+
+      objects.forEach(obj => {
+        const d = haversine(userLat, userLng, obj.lat, obj.lng);
+        if (d < minDist) {
+          minDist = d;
+          nearestName = obj.name.toUpperCase();
+        }
+      });
+
+      document.getElementById('nearestLabel').textContent = nearestName;
+      document.getElementById('distVal').textContent = minDist < 1000
+        ? `${Math.round(minDist)} m`
+        : `${(minDist / 1000).toFixed(2)} km`;
     }
 
-    setInterval(updateDistance, 2000);
+    setInterval(updateNearestDistance, 2000);
   }
 
   function haversine(lat1, lon1, lat2, lon2) {
     const R = 6371000;
     const dLat = (lat2 - lat1) * Math.PI / 180;
     const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = Math.sin(dLat/2)**2 +
-              Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
-              Math.sin(dLon/2)**2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+              Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
-  function showError(msg) {
-    loading.style.display = 'none';
-    document.getElementById('errorMsg').textContent = msg;
-    errorScreen.style.display = 'flex';
-  }
+  start();
 </script>
 </body>
 </html>
