@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   :root {
     --bg: #0a0a0f;
@@ -313,39 +314,76 @@
   }
   .btn-del:hover { color: var(--danger); }
 
-  /* Share box */
+  /* Share & QR box */
   .share-box {
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 12px;
+    padding: 14px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
+  }
+  .qr-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  #qrContainer {
+    background: #ffffff;
+    padding: 8px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    width: 112px;
+    height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #qrContainer img, #qrContainer canvas {
+    display: block;
+    width: 96px !important;
+    height: 96px !important;
+  }
+  .qr-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+  }
+  .qr-hint {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    line-height: 1.4;
   }
   .share-url {
     font-family: 'Space Mono', monospace;
-    font-size: 11px;
+    font-size: 10px;
     color: var(--accent);
     word-break: break-all;
     background: rgba(0,255,229,0.05);
     padding: 8px;
     border-radius: 6px;
   }
-  .share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .share-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 
   .btn-launch {
-    padding: 12px;
+    padding: 8px 10px;
     border: none;
     border-radius: 8px;
     background: linear-gradient(135deg, var(--accent), var(--accent2));
     color: #000;
     font-family: 'Syne', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
     text-align: center;
     text-decoration: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .status-msg {
@@ -471,14 +509,21 @@
       </div>
     </div>
 
-    <!-- 03: Shareable Client Link -->
+    <!-- 03: Shareable Client Link & QR Code -->
     <div class="sidebar-section">
-      <div class="section-label">03 — Shareable AR Client Link</div>
+      <div class="section-label">03 — Shareable AR Client Link &amp; QR</div>
       <div class="share-box">
-        <div class="share-url" id="shareUrlText">Generating session link...</div>
+        <div class="qr-row">
+          <div id="qrContainer" title="Scan with your phone camera"></div>
+          <div class="qr-info">
+            <div class="qr-hint">📱 Scan with a phone camera to view all placed objects in AR immediately.</div>
+            <div class="share-url" id="shareUrlText">Generating session link...</div>
+          </div>
+        </div>
         <div class="share-actions">
           <button class="btn-sm" id="copyLinkBtn">📋 Copy Link</button>
-          <a class="btn-launch" id="openArLink" href="ar.html" target="_blank">◈ Open AR View</a>
+          <button class="btn-sm" id="downloadQrBtn">⬇ Save QR</button>
+          <a class="btn-launch" id="openArLink" href="ar.html" target="_blank">◈ Open AR</a>
         </div>
       </div>
     </div>
@@ -645,7 +690,6 @@
       userPlan = profile?.plan || 'free';
     }
 
-    // Reuse ?s= from URL if owned by this user, otherwise create a fresh session
     const urlSessionId = new URLSearchParams(window.location.search).get('s');
     if (urlSessionId) {
       const { data: existing } = await supabase
@@ -690,6 +734,20 @@
     const clientUrl = new URL(`ar.html?s=${sessionId}`, window.location.href).href;
     document.getElementById('shareUrlText').textContent = clientUrl;
     document.getElementById('openArLink').href = `ar.html?s=${sessionId}`;
+
+    // Render crisp QR code for the shareable AR client link
+    const qrEl = document.getElementById('qrContainer');
+    qrEl.innerHTML = '';
+    if (window.QRCode) {
+      new QRCode(qrEl, {
+        text: clientUrl,
+        width: 192,
+        height: 192,
+        colorDark: '#0a0a0f',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
   }
 
   async function loadSessionObjects() {
@@ -815,17 +873,32 @@
     draftLat = null;
     draftLng = null;
     document.getElementById('coordsDisplay').innerHTML = `<div style="color:var(--muted);text-align:center;">📍 Click map to place another object</div>`;
-    document.getElementById('statusMsg').textContent = 'Object saved! Share the link below or add more.';
+    document.getElementById('statusMsg').textContent = 'Object saved! Scan the QR code or copy the link below.';
     await loadSessionObjects();
   });
 
-  // Copy Link & New Session
+  // Copy Link, Download QR & New Session
   document.getElementById('copyLinkBtn').addEventListener('click', () => {
     const text = document.getElementById('shareUrlText').textContent;
     navigator.clipboard.writeText(text);
     const btn = document.getElementById('copyLinkBtn');
-    btn.textContent = '✅ Copied!';
+    btn.textContent = '✅ Copied';
     setTimeout(() => { btn.textContent = '📋 Copy Link'; }, 2000);
+  });
+
+  document.getElementById('downloadQrBtn').addEventListener('click', () => {
+    const qrEl = document.getElementById('qrContainer');
+    const img = qrEl.querySelector('img');
+    const canvas = qrEl.querySelector('canvas');
+    const dataUrl = img && img.src ? img.src : (canvas ? canvas.toDataURL('image/png') : null);
+    if (!dataUrl) return;
+
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `ar-anchor-${sessionId || 'qr'}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   });
 
   document.getElementById('newSessionBtn').addEventListener('click', createNewSession);
@@ -855,7 +928,6 @@
 
   document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.remove('open'));
 
-  // Link anonymous guest account to permanent email/password so existing session is kept!
   document.getElementById('signUpSubmit').addEventListener('click', async () => {
     const email = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
